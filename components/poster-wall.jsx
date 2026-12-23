@@ -12,7 +12,7 @@ const TONES = [
 export function PosterWall() {
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-      <div className="absolute -inset-x-16 -inset-y-32 grid -rotate-6 grid-cols-3 gap-3 opacity-45 sm:grid-cols-5 lg:grid-cols-7">
+      <div className="absolute -inset-x-16 -inset-y-32 grid -rotate-6 grid-cols-3 gap-3 opacity-80 sm:grid-cols-5 lg:grid-cols-7">
         {Array.from({ length: 7 }, (_, col) => (
           <div key={col} className={col > 4 ? 'hidden lg:block' : col > 2 ? 'hidden sm:block' : ''}>
             <div
@@ -30,7 +30,7 @@ export function PosterWall() {
           </div>
         ))}
       </div>
-      <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/60 to-black" />
+      <div className="absolute inset-0 bg-gradient-to-b from-black/0 via-black/20 to-black" />
     </div>
   );
 }

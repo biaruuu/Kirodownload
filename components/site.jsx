@@ -1,14 +1,15 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
-  Bell, CalendarDays, Captions, Cloud, Download, Gift, Heart, Languages,
-  ListVideo, MessagesSquare, Play, Search, ShieldCheck, SkipForward, Trophy, Users,
+  Bell, CalendarDays, Captions, Check, ChevronLeft, ChevronRight, Cloud, Download, Gift, Heart, Languages,
+  ListVideo, MessagesSquare, Play, Search, Share2, ShieldCheck, SkipForward, Trophy, Users,
 } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Cat } from '@/components/logo';
 import { PosterWall } from '@/components/poster-wall';
@@ -56,8 +57,14 @@ const FEATURES = [
   },
 ];
 
+const SCREENS = [
+  { src: '/screens/home.webp', w: 718, h: 1462, name: 'Home' },
+  { src: '/screens/browse.webp', w: 720, h: 1461, name: 'Browse' },
+  { src: '/screens/welcome.webp', w: 719, h: 1472, name: 'Sign in' },
+];
+
 const STEPS = [
-  { title: 'Download the APK', text: 'Tap the download button on this page from your Android phone.' },
+  { title: 'Download the APK', text: 'Tap Install on this page from your Android phone.' },
   { title: 'Allow the install', text: 'When Android asks, allow installs from your browser or file manager. You only do this once.' },
   { title: 'Open Kiro', text: 'Sign in to sync your library, or continue as a guest and start watching.' },
 ];
@@ -86,123 +93,257 @@ function useDownloads() {
   return [count, () => setTimeout(load, 2500)];
 }
 
-function DownloadButton({ ready, onClick, className }) {
+function InstallButton({ ready, onClick, className, size = 'lg' }) {
   if (!ready) {
     return (
-      <Button size="lg" variant="secondary" disabled className={className}>
+      <Button size={size} variant="secondary" disabled className={className}>
         Coming soon
       </Button>
     );
   }
   return (
-    <Button asChild size="lg" className={className}>
+    <Button asChild size={size} className={className}>
       <a href="/api/download" onClick={onClick}>
         <Download />
-        Download for Android
+        Install
       </a>
+    </Button>
+  );
+}
+
+function ShareButton() {
+  const [copied, setCopied] = useState(false);
+  const share = async () => {
+    const data = { title: 'Kiro', text: 'Kiro, an anime app for Android', url: window.location.origin };
+    try {
+      if (navigator.share) return await navigator.share(data);
+      await navigator.clipboard.writeText(data.url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch (e) {
+      /* closed the share sheet, or no clipboard */
+    }
+  };
+  return (
+    <Button variant="outline" size="icon" onClick={share} aria-label={copied ? 'Link copied' : 'Share'}>
+      {copied ? <Check /> : <Share2 />}
     </Button>
   );
 }
 
 function Section({ id, title, children }) {
   return (
-    <section id={id} className="mx-auto w-full max-w-5xl scroll-mt-16 px-4 py-12 sm:px-6 sm:py-16">
-      <h2 className="mb-6 text-2xl font-bold tracking-tight sm:text-3xl">{title}</h2>
+    <section id={id} className="scroll-mt-20 border-t py-8">
+      <h2 className="mb-4 text-xl font-bold tracking-tight">{title}</h2>
       {children}
     </section>
   );
 }
 
-export default function Site({ version, size, ready }) {
+/** A side-scrolling row of screenshots; tap one to see it large. */
+function Screenshots() {
+  const rail = useRef(null);
+  const move = (by) => rail.current?.scrollBy({ left: by * rail.current.clientWidth * 0.8, behavior: 'smooth' });
+  return (
+    <div className="relative">
+      <div ref={rail} className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 sm:mx-0 sm:scroll-px-0 sm:px-0">
+        {SCREENS.map((screen) => (
+          <Dialog key={screen.src}>
+            <DialogTrigger className="w-[62vw] max-w-[230px] shrink-0 snap-start overflow-hidden rounded-lg border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <img src={screen.src} width={screen.w} height={screen.h} alt={`Kiro ${screen.name} screen`} className="h-auto w-full" />
+            </DialogTrigger>
+            <DialogContent className="w-max">
+              <DialogTitle className="sr-only">{screen.name}</DialogTitle>
+              <img src={screen.src} alt={`Kiro ${screen.name} screen`} className="max-h-[90dvh] w-auto max-w-[92vw] rounded-lg" />
+            </DialogContent>
+          </Dialog>
+        ))}
+      </div>
+      {[[-1, ChevronLeft, 'Previous screenshots', 'left-1'], [1, ChevronRight, 'Next screenshots', 'right-1']].map(([by, Icon, label, side]) => (
+        <Button key={label} variant="secondary" size="icon" aria-label={label} onClick={() => move(by)}
+          className={`absolute top-1/2 hidden size-10 -translate-y-1/2 shadow-lg md:inline-flex lg:hidden ${side}`}>
+          <Icon />
+        </Button>
+      ))}
+    </div>
+  );
+}
+
+export default function Site({ version, size, updated, notes, ready }) {
   const [downloads, onDownload] = useDownloads();
+  // The top bar picks up the icon and Install button once the big one has scrolled away.
+  const install = useRef(null);
+  const [pinned, setPinned] = useState(false);
+  useEffect(() => {
+    const seen = new IntersectionObserver(([entry]) => setPinned(!entry.isIntersecting && entry.boundingClientRect.top < 80), { rootMargin: '-56px 0px 0px 0px' });
+    if (install.current) seen.observe(install.current);
+    return () => seen.disconnect();
+  }, []);
+
+  const stats = [
+    version && { value: version, label: 'Version' },
+    size && { value: `${size} MB`, label: 'Size' },
+    downloads !== null && { value: downloads.toLocaleString('en-US'), label: downloads === 1 ? 'Download' : 'Downloads' },
+    { value: '8.0+', label: 'Android' },
+    { value: 'Free', label: 'No ads' },
+  ].filter(Boolean);
+
+  const info = [
+    version && ['Version', version],
+    updated && ['Updated', updated],
+    size && ['Download size', `${size} MB`],
+    ['Requires', 'Android 8.0 or newer'],
+    ['Price', 'Free'],
+    ['Ads', 'None'],
+    ['Languages', 'English, Filipino'],
+    ['Category', 'Entertainment'],
+  ].filter(Boolean);
 
   return (
-    <main id="top" className="min-h-screen pb-24 sm:pb-0">
-      <header className="sticky top-0 z-30 border-b bg-black/85 backdrop-blur">
-        <nav className="mx-auto flex h-14 max-w-5xl items-center gap-1 px-4 sm:px-6">
-          <a href="#top" className="mr-auto flex items-center gap-2 text-xl font-extrabold tracking-tight text-primary">
-            <Cat className="size-7" />
+    <main id="top" className="min-h-screen">
+      <header className="sticky top-0 z-30 border-b bg-black/90 backdrop-blur">
+        <div className="mx-auto flex h-14 max-w-5xl items-center gap-3 px-4 sm:px-6">
+          <a href="#top" className="mr-auto flex items-center gap-2 text-lg font-extrabold tracking-tight">
+            <Cat className="size-8 text-primary" />
             Kiro
           </a>
-          <Button asChild variant="ghost" size="sm"><a href="#features">Features</a></Button>
-          <Button asChild variant="ghost" size="sm"><a href="#install">Install</a></Button>
-          <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex"><a href="#questions">Questions</a></Button>
-        </nav>
+          {pinned ? (
+            <InstallButton ready={ready} onClick={onDownload} size="sm" />
+          ) : (
+            <>
+              <Button asChild variant="ghost" size="sm"><a href="#about">About</a></Button>
+              <Button asChild variant="ghost" size="sm"><a href="#install">Help</a></Button>
+            </>
+          )}
+        </div>
       </header>
 
-      <div className="relative isolate">
+      <div className="relative mx-auto h-36 max-w-5xl overflow-hidden sm:mt-4 sm:h-52 sm:rounded-lg">
         <PosterWall />
-        <div className="relative mx-auto flex max-w-5xl flex-col items-center px-4 py-20 text-center sm:px-6 sm:py-32">
-          <Cat className="size-28 text-primary sm:size-36" />
-          <p className="mt-4 text-5xl font-extrabold tracking-tight sm:text-7xl">Kiro</p>
-          <h1 className="mt-4 text-xl font-bold sm:text-2xl">Anime on your phone, the way you like it.</h1>
-          <p className="mt-3 max-w-md text-sm leading-relaxed text-muted-foreground sm:text-base">
-            Find a show, press play, and pick up exactly where you stopped, even offline.
-          </p>
-          <DownloadButton ready={ready} onClick={onDownload} className="mt-8 w-full max-w-xs" />
-          <div className="mt-4 flex flex-wrap justify-center gap-2">
-            {version && <Badge>v{version}</Badge>}
-            {size && <Badge variant="secondary">{size} MB</Badge>}
-            <Badge variant="secondary">Android 8+</Badge>
-            <Badge variant="secondary">Free, no ads</Badge>
-          </div>
-          <p className="mt-3 h-5 text-sm text-muted-foreground" aria-live="polite">
-            {downloads === null ? '' : `${downloads.toLocaleString('en-US')} ${downloads === 1 ? 'download' : 'downloads'}`}
-          </p>
-        </div>
       </div>
 
-      <Section id="features" title="What’s in the app">
-        <Tabs defaultValue="watch">
-          <TabsList className="gap-4 sm:gap-8">
-            {FEATURES.map((group) => (
-              <TabsTrigger key={group.id} value={group.id}>{group.label}</TabsTrigger>
-            ))}
-          </TabsList>
-          {FEATURES.map((group) => (
-            <TabsContent key={group.id} value={group.id}>
-              <div className="grid gap-3 sm:grid-cols-2">
-                {group.items.map(({ icon: Icon, title, text }) => (
-                  <Card key={title}>
-                    <CardHeader>
-                      <Icon className="size-6 text-primary" />
-                      <CardTitle>{title}</CardTitle>
-                      <CardDescription>{text}</CardDescription>
-                    </CardHeader>
-                  </Card>
-                ))}
-              </div>
-            </TabsContent>
-          ))}
-        </Tabs>
-      </Section>
+      <div className="mx-auto max-w-5xl px-4 sm:px-6">
+        <div className="relative -mt-10 flex items-end gap-4">
+          <div className="grid size-24 shrink-0 place-items-center rounded-[22px] bg-primary shadow-xl sm:size-32 sm:rounded-[28px]">
+            <Cat className="w-3/4 text-white" />
+          </div>
+          <div className="min-w-0 pb-1">
+            <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Kiro</h1>
+            <p className="text-sm font-bold text-primary">Your anime, all in one place</p>
+          </div>
+        </div>
 
-      <Section id="install" title="Install in three steps">
-        <ol className="grid gap-3 md:grid-cols-3">
-          {STEPS.map((step, i) => (
-            <li key={step.title}>
-              <Card className="h-full">
-                <CardHeader>
-                  <Badge className="size-7 justify-center text-sm">{i + 1}</Badge>
-                  <CardTitle>{step.title}</CardTitle>
-                  <CardDescription>{step.text}</CardDescription>
-                </CardHeader>
-              </Card>
+        <ul className="no-scrollbar -mx-4 mt-5 flex overflow-x-auto px-4 sm:mx-0 sm:px-0">
+          {stats.map((stat) => (
+            <li key={stat.label} className="flex min-w-[84px] flex-1 flex-col items-center border-l px-3 first:border-l-0 sm:flex-none sm:px-8">
+              <b className="whitespace-nowrap text-sm">{stat.value}</b>
+              <span className="whitespace-nowrap text-xs text-muted-foreground">{stat.label}</span>
             </li>
           ))}
-        </ol>
-      </Section>
+        </ul>
 
-      <Section id="questions" title="Questions">
-        <Accordion type="single" collapsible className="border-t">
-          {QUESTIONS.map((item) => (
-            <AccordionItem key={item.q} value={item.q}>
-              <AccordionTrigger>{item.q}</AccordionTrigger>
-              <AccordionContent>{item.a}</AccordionContent>
-            </AccordionItem>
-          ))}
-        </Accordion>
-      </Section>
+        <div ref={install} className="mt-5 flex gap-3 sm:max-w-sm">
+          <InstallButton ready={ready} onClick={onDownload} className="flex-1" />
+          <ShareButton />
+        </div>
+        <p className="mt-2 text-xs text-muted-foreground">APK for Android phones and tablets.</p>
+
+        <div className="mt-8 lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-10">
+          <div className="min-w-0">
+            <Section id="screens" title="Preview">
+              <Screenshots />
+            </Section>
+
+            <Section id="about" title="About this app">
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                Find a show, press play, and pick up exactly where you stopped. Kiro has sub and dub, offline
+                downloads, a weekly schedule, watch parties with friends and a yearly Wrapped of what you watched.
+              </p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                {['Anime', 'Sub & dub', 'Offline', 'Watch party', 'Free'].map((tag) => (
+                  <Badge key={tag} variant="outline" className="rounded-full px-3 py-1">{tag}</Badge>
+                ))}
+              </div>
+            </Section>
+
+            {notes.length > 0 && (
+              <Section id="new" title="What’s new">
+                {version && <p className="mb-3 text-xs text-muted-foreground">Version {version}{updated ? ` · ${updated}` : ''}</p>}
+                <ul className="list-disc space-y-2 pl-5 text-sm leading-relaxed text-muted-foreground marker:text-primary">
+                  {notes.map((note) => <li key={note}>{note}</li>)}
+                </ul>
+              </Section>
+            )}
+
+            <Section id="features" title="Features">
+              <Tabs defaultValue="watch">
+                <TabsList className="justify-between sm:justify-start sm:gap-8">
+                  {FEATURES.map((group) => (
+                    <TabsTrigger key={group.id} value={group.id}>{group.label}</TabsTrigger>
+                  ))}
+                </TabsList>
+                {FEATURES.map((group) => (
+                  <TabsContent key={group.id} value={group.id} className="mt-4">
+                    <ul className="grid gap-x-6 gap-y-5 sm:grid-cols-2">
+                      {group.items.map(({ icon: Icon, title, text }) => (
+                        <li key={title} className="flex gap-3">
+                          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-secondary">
+                            <Icon className="size-5 text-primary" />
+                          </span>
+                          <div>
+                            <h3 className="text-sm font-bold">{title}</h3>
+                            <p className="text-sm leading-relaxed text-muted-foreground">{text}</p>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </TabsContent>
+                ))}
+              </Tabs>
+            </Section>
+
+            <Section id="install" title="How to install">
+              <ol className="space-y-4">
+                {STEPS.map((step, i) => (
+                  <li key={step.title} className="flex gap-3">
+                    <Badge className="size-7 shrink-0 justify-center rounded-full text-sm">{i + 1}</Badge>
+                    <div>
+                      <h3 className="text-sm font-bold">{step.title}</h3>
+                      <p className="text-sm leading-relaxed text-muted-foreground">{step.text}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+              <Accordion type="single" collapsible className="mt-6 border-t">
+                {QUESTIONS.map((item) => (
+                  <AccordionItem key={item.q} value={item.q}>
+                    <AccordionTrigger className="text-sm">{item.q}</AccordionTrigger>
+                    <AccordionContent>{item.a}</AccordionContent>
+                  </AccordionItem>
+                ))}
+              </Accordion>
+            </Section>
+          </div>
+
+          <aside className="border-t py-8 lg:border-t-0">
+            <Card className="lg:sticky lg:top-20">
+              <CardHeader>
+                <CardTitle>App info</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <dl className="divide-y text-sm">
+                  {info.map(([name, value]) => (
+                    <div key={name} className="flex justify-between gap-4 py-2.5">
+                      <dt className="text-muted-foreground">{name}</dt>
+                      <dd className="text-right font-medium">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </CardContent>
+            </Card>
+          </aside>
+        </div>
+      </div>
 
       <footer className="border-t">
         <p className="mx-auto max-w-5xl px-4 py-8 text-xs leading-relaxed text-muted-foreground sm:px-6">
@@ -211,12 +352,6 @@ export default function Site({ version, size, ready }) {
           streaming service.
         </p>
       </footer>
-
-      {ready && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-black/90 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:hidden">
-          <DownloadButton ready={ready} onClick={onDownload} className="w-full" />
-        </div>
-      )}
     </main>
   );
 }

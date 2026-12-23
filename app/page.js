@@ -5,7 +5,10 @@ import { getRelease } from '@/lib/release';
 export const revalidate = 600;
 
 export default async function Page() {
-  const { version, size, url } = await getRelease();
-  // Only these three reach the browser. The file's address never does.
-  return <Site version={version} size={size} ready={Boolean(url)} />;
+  const { version, size, url, date, notes } = await getRelease();
+  const updated = date
+    ? new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'Asia/Manila' }).format(new Date(date))
+    : null;
+  // The file's address is left out on purpose: whatever is passed here reaches the browser.
+  return <Site version={version} size={size} updated={updated} notes={notes} ready={Boolean(url)} />;
 }

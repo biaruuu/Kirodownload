@@ -40,5 +40,7 @@ Import this repository in Vercel. No settings are needed (framework: Next.js). E
 ## Edit the content
 
 - Features, install steps and questions: `components/site.jsx` (the lists at the top).
+- Screenshots: `public/screens/` and the `SCREENS` list.
+- "What's new" comes from the latest release notes; see `whatsNew` in `lib/release.js`.
 - Colours: `app/globals.css`.
 - UI components: `components/ui/`.
