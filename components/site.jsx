@@ -64,7 +64,7 @@ const SCREENS = [
 ];
 
 const STEPS = [
-  { title: 'Download the APK', text: 'Tap Install on this page from your Android phone.' },
+  { title: 'Download the APK', text: 'Tap Install on this page, then Download on the MediaFire page.' },
   { title: 'Allow the install', text: 'When Android asks, allow installs from your browser or file manager. You only do this once.' },
   { title: 'Open Kiro', text: 'Sign in to sync your library, or continue as a guest and start watching.' },
 ];
@@ -227,7 +227,7 @@ export default function Site({ version, size, updated, notes, posters, ready }) 
           <InstallButton ready={ready} className="flex-1" />
           <ShareButton />
         </div>
-        <p className="mt-2 text-xs text-muted-foreground">APK for Android phones and tablets.</p>
+        <p className="mt-2 text-xs text-muted-foreground">Opens MediaFire. Tap Download there to get the APK.</p>
 
         <div className="mt-8 lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-10">
           <div className="min-w-0">

@@ -8,9 +8,8 @@ The look follows the app: black, Kiro blue, DM Sans and the winking cat.
 
 ## How the download button works
 
-`lib/release.js` asks GitHub for the latest release on the server and caches it for 10 minutes.
-`/api/download` streams the APK itself, so the file's address is never sent to
-the browser. Only the version and size are passed to the page.
+`/api/download` sends the visitor to the APK on MediaFire. To publish a new version, upload the APK and
+change the link, version, size, date and notes in `lib/release.js`.
 
 ## Run it
 
@@ -30,6 +29,6 @@ Import this repository in Vercel. No settings are needed (framework: Next.js). E
 - Features, install steps and questions: `components/site.jsx` (the lists at the top).
 - Banner posters: `lib/posters.js` (Kiro's public catalog).
 - Screenshots: `public/screens/` and the `SCREENS` list.
-- "What's new" comes from the latest release notes; see `whatsNew` in `lib/release.js`.
+- Download link, version and "What's new": `lib/release.js`.
 - Colours: `app/globals.css`.
 - UI components: `components/ui/`.
