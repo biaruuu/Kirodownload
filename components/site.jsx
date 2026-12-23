@@ -76,24 +76,7 @@ const QUESTIONS = [
   { q: 'How do I update?', a: 'Kiro tells you inside the app when a new version is out, and installs it for you.' },
 ];
 
-/** The download total, refreshed while the page is open and right after a download starts. */
-function useDownloads() {
-  const [count, setCount] = useState(null);
-  const load = () =>
-    fetch('/api/count', { cache: 'no-store' })
-      .then((r) => r.json())
-      .then((j) => typeof j.count === 'number' && setCount(j.count))
-      .catch(() => {});
-  useEffect(() => {
-    const tick = () => document.hidden || load();
-    tick();
-    const timer = setInterval(tick, 5000);
-    return () => clearInterval(timer);
-  }, []);
-  return [count, () => setTimeout(load, 2500)];
-}
-
-function InstallButton({ ready, onClick, className, size = 'lg' }) {
+function InstallButton({ ready, className, size = 'lg' }) {
   if (!ready) {
     return (
       <Button size={size} variant="secondary" disabled className={className}>
@@ -103,7 +86,7 @@ function InstallButton({ ready, onClick, className, size = 'lg' }) {
   }
   return (
     <Button asChild size={size} className={className}>
-      <a href="/api/download" onClick={onClick}>
+      <a href="/api/download">
         <Download />
         Install
       </a>
@@ -169,8 +152,7 @@ function Screenshots() {
   );
 }
 
-export default function Site({ version, size, updated, notes, ready }) {
-  const [downloads, onDownload] = useDownloads();
+export default function Site({ version, size, updated, notes, posters, ready }) {
   // The top bar picks up the icon and Install button once the big one has scrolled away.
   const install = useRef(null);
   const [pinned, setPinned] = useState(false);
@@ -183,7 +165,6 @@ export default function Site({ version, size, updated, notes, ready }) {
   const stats = [
     version && { value: version, label: 'Version' },
     size && { value: `${size} MB`, label: 'Size' },
-    downloads !== null && { value: downloads.toLocaleString('en-US'), label: downloads === 1 ? 'Download' : 'Downloads' },
     { value: '8.0+', label: 'Android' },
     { value: 'Free', label: 'No ads' },
   ].filter(Boolean);
@@ -208,7 +189,7 @@ export default function Site({ version, size, updated, notes, ready }) {
             Kiro
           </a>
           {pinned ? (
-            <InstallButton ready={ready} onClick={onDownload} size="sm" />
+            <InstallButton ready={ready} size="sm" />
           ) : (
             <>
               <Button asChild variant="ghost" size="sm"><a href="#about">About</a></Button>
@@ -218,8 +199,8 @@ export default function Site({ version, size, updated, notes, ready }) {
         </div>
       </header>
 
-      <div className="relative mx-auto h-36 max-w-5xl overflow-hidden sm:mt-4 sm:h-52 sm:rounded-lg">
-        <PosterWall />
+      <div className="relative mx-auto h-60 max-w-5xl overflow-hidden sm:mt-4 sm:h-80 sm:rounded-lg">
+        <PosterWall posters={posters} />
       </div>
 
       <div className="mx-auto max-w-5xl px-4 sm:px-6">
@@ -243,7 +224,7 @@ export default function Site({ version, size, updated, notes, ready }) {
         </ul>
 
         <div ref={install} className="mt-5 flex gap-3 sm:max-w-sm">
-          <InstallButton ready={ready} onClick={onDownload} className="flex-1" />
+          <InstallButton ready={ready} className="flex-1" />
           <ShareButton />
         </div>
         <p className="mt-2 text-xs text-muted-foreground">APK for Android phones and tablets.</p>
