@@ -1,31 +1,21 @@
-import StyledComponentsRegistry from '../lib/registry';
-import Providers from '../components/Providers';
+import '@fontsource-variable/dm-sans';
+import './globals.css';
+
+const description = 'Kiro is an anime streaming app for Android: sub and dub, offline downloads, watch parties and more. Free, with no ads.';
 
 export const metadata = {
-  title: 'Kiro: anime, simply',
-  description: 'Kiro is a minimalist anime streaming app for Android. Download the APK, free.',
-  icons: { icon: '/icon.svg' },
-  openGraph: {
-    title: 'Kiro: anime, simply',
-    description: 'A minimalist anime streaming app for Android.',
-    type: 'website',
-  },
+  metadataBase: new URL('https://kirodownload.vercel.app'),
+  title: 'Kiro: anime for Android',
+  description,
+  openGraph: { title: 'Kiro: anime for Android', description, type: 'website' },
 };
 
-export const viewport = {
-  themeColor: '#121212',
-  width: 'device-width',
-  initialScale: 1,
-};
+export const viewport = { themeColor: '#000000', width: 'device-width', initialScale: 1 };
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en">
-      <body>
-        <StyledComponentsRegistry>
-          <Providers>{children}</Providers>
-        </StyledComponentsRegistry>
-      </body>
+    <html lang="en" className="dark">
+      <body>{children}</body>
     </html>
   );
 }

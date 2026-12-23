@@ -3,16 +3,14 @@
 The public page for Kiro, an anime app for Android: what it
 does, screenshots, how to install, and a download button that always points at the newest release.
 
-Built with **Next.js** (App Router), **styled-components** and **Fluent icons**
-(`@fluentui/react-icons`). The look follows the app: dark, one white accent, pill buttons,
-hairline dividers.
+Built with **Next.js** (App Router), **Tailwind CSS**, **shadcn/ui** components and **Lucide** icons.
+The look follows the app: black, Kiro blue, DM Sans and the winking cat.
 
 ## How the download button works
 
-`lib/release.js` asks the GitHub API for the latest release of this repository (`biaruuu/Kirodownload`,
-where new Kiro builds are published; it falls back to the previous source until the first one is here) and
-caches it for 10 minutes. The Install button goes to `/api/download`, which counts the download and
-redirects to the newest `.apk`. If GitHub can't be reached it falls back to the releases page.
+`lib/release.js` asks GitHub for the latest release on the server and caches it for 10 minutes.
+`/api/download` counts the download and streams the APK itself, so the file's address is never sent to
+the browser. Only the version and size are passed to the page.
 
 ## Live download count
 
@@ -41,7 +39,6 @@ Import this repository in Vercel. No settings are needed (framework: Next.js). E
 
 ## Edit the content
 
-- Features, screenshots and install steps: `components/Site.js` (the `FEATURES`, `SCREENS` and
-  `STEPS` lists at the top).
-- Colours and spacing: `components/GlobalStyle.js` (`theme`).
-- Screenshots: `public/screens/`.
+- Features, install steps and questions: `components/site.jsx` (the lists at the top).
+- Colours: `app/globals.css`.
+- UI components: `components/ui/`.

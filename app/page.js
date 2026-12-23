@@ -1,10 +1,11 @@
-import Site from '../components/Site';
-import { getRelease } from '../lib/release';
+import Site from '@/components/site';
+import { getRelease } from '@/lib/release';
 
-// Rebuilt in the background every 10 minutes so the version and download link stay current.
+// Rebuilt in the background every 10 minutes so the version stays current.
 export const revalidate = 600;
 
 export default async function Page() {
-  const release = await getRelease();
-  return <Site release={release} />;
+  const { version, size, url } = await getRelease();
+  // Only these three reach the browser. The file's address never does.
+  return <Site version={version} size={size} ready={Boolean(url)} />;
 }
